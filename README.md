@@ -11,7 +11,7 @@
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
-│   ├── src/data/modules.ts              18个业务模块配置
+│   ├── src/data/modules.ts              18个业务模块 + 试灯交接视图配置
 │   ├── src/api/              统一请求封装
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
@@ -60,6 +60,7 @@ npm run dev
 | 用电配置 | `electrical` | 用电回路 | 回路编号、额定功率、所属展位 |
 | 安全巡检 | `safety` | 巡检记录 | 检查点位、隐患等级、整改措施 |
 | 灯光编排 | `lighting` | 灯光方案 | 灯位坐标、色温设定、光束角度 |
+| 试灯交接 | `lighting_trial` | 试灯交接单 | 灯位坐标、控制通道、设定/开试/实测色温、关联回路、班次、回执 |
 | 影音布置 | `audio_visual` | 影音设备 | 设备型号、安装位置、信号线路 |
 | 家具配置 | `furniture` | 家具方案 | 家具类型、摆放位置、数量需求 |
 | 导视系统 | `signage` | 导视牌 | 指示内容、安装点位、尺寸规格 |
@@ -76,6 +77,20 @@ npm run dev
   `frontend/src/domain/<模块>.ts`，用于承载真实业务差异并维持36题位容量。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 试灯交接
+
+`/lighting-trial`（前端 `views/LightingTrialView.vue`）把灯位、色温和控制通道登记成
+与用电回路关联的试灯交接单，供用电配置分配资源：
+
+- 通道按「展位编号 + 控制通道」占用，`CH05-CH08` 在 BOOT-A01 和 BOOT-A02 互不影响；
+- 同一展位同一通道同一时刻只能发给一场试灯，后到的申请挂为「冲突挂起」，并给出可领用时刻；
+- 占用试灯交回实测后通道释放，等待中的申请自动转为「待领用」；
+- 已完成回执保留当次开试设定色温和实测色温，方案改版不会改写旧回执；
+- 交接视图按班次列出各自回执与还能做的试灯（开试色温、何时可领通道）。
+
+接口：`GET /api/lighting-trial/board?booth_no=BOOT-A01`，以及
+`POST /api/lighting-trial/{id}/acquire|start|return|withdraw`。
 
 领域：应用开发
 子方向：web前端/全栈开发
